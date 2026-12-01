@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2e">
+  <meta name="description" content="Digital Sortation - bulk assignment of warehouse order and container IDs to pallet IDs.">
+  <title>Digital Sortation | Warehouse Operations</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #101c2e;
+      --navy-2: #172941;
+      --ink: #182435;
+      --muted: #66758a;
+      --muted-2: #8491a2;
+      --line: #dce3eb;
+      --line-2: #e9eef3;
+      --surface: #ffffff;
+      --canvas: #f2f5f8;
+      --blue: #2463eb;
+      --blue-dark: #194fc8;
+      --blue-soft: #edf3ff;
+      --green: #14804a;
+      --green-soft: #eaf7ef;
+      --amber: #a96508;
+      --amber-soft: #fff5df;
+      --red: #b42331;
+      --red-soft: #fff0f1;
+      --shadow: 0 10px 30px rgba(18, 35, 56, .06);
+      --radius: 15px;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--canvas); }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(36, 99, 235, .23);
+      outline-offset: 2px;
+    }
+    .topbar {
+      color: #fff;
+      background: linear-gradient(112deg, var(--navy) 0%, #172c47 100%);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .topbar-inner {
+      width: min(1560px, calc(100% - 44px));
+      min-height: 86px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand-mark {
+      width: 44px; height: 44px; flex: 0 0 44px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 12px;
+      background: rgba(255,255,255,.09);
+    }
+    .brand-mark svg { width: 25px; height: 25px; }
+    .eyebrow {
+      margin: 0 0 2px;
+      color: #a9bbd0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; color: #fff; font-size: clamp(22px, 2vw, 28px); line-height: 1.12; letter-spacing: -.035em; }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 11px; border: 1px solid rgba(255,255,255,.17); border-radius: 999px;
+      color: #dce8f6; background: rgba(255,255,255,.08);
+      font-size: 11px; font-weight: 750; letter-spacing: .04em; white-space: nowrap;
+    }
+    .mode-dot { width: 7px; height: 7px; border-radius: 50%; background: #f0bd55; box-shadow: 0 0 0 3px rgba(240,189,85,.14); }
+    .header-clock { color: #b8c7d8; text-align: right; font-size: 12px; white-space: nowrap; }
+    .header-clock strong { display: block; color: #fff; font-size: 13px; font-weight: 700; }
+
+    .page { width: min(1560px, calc(100% - 44px)); margin: 26px auto 38px; }
+    .intro-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 17px; }
+    .intro-row h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.025em; }
+    .intro-row p { margin: 0; color: var(--muted); font-size: 13px; }
+    .step-note { color: var(--muted-2); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+
+    .panel {
+      min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .context-panel { padding: 17px 19px 18px; margin-bottom: 16px; }
+    .section-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; }
+    .step-number {
+      width: 23px; height: 23px; display: grid; place-items: center; flex: 0 0 23px;
+      color: var(--blue); background: var(--blue-soft); border-radius: 7px;
+      font-size: 11px; font-weight: 850;
+    }
+    .section-heading h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: -.01em; }
+    .section-heading .sub { margin-left: auto; color: var(--muted-2); font-size: 11px; }
+    .context-grid { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(240px, 1.2fr) minmax(190px, .9fr); gap: 13px; }
+    .field { min-width: 0; }
+    .field label, .field-label {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 6px; color: #415168; font-size: 11px; font-weight: 800; letter-spacing: .055em; text-transform: uppercase;
+    }
+    .optional { color: #8995a5; font-size: 10px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+    .control {
+      width: 100%; min-height: 43px; padding: 10px 12px;
+      color: var(--ink); background: #fff; border: 1px solid #cfd8e3; border-radius: 9px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .control:hover { border-color: #aebdce; }
+    .control:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(36,99,235,.11); }
+    select.control { padding-right: 34px; }
+    .control:disabled { color: #59677a; background: #f1f4f7; cursor: not-allowed; }
+
+    .work-grid { display: grid; grid-template-columns: minmax(0, 1.26fr) minmax(350px, .74fr); gap: 16px; align-items: stretch; }
+    .input-panel, .pallet-panel { padding: 18px 19px; }
+    .input-panel { display: flex; flex-direction: column; }
+    .textarea-wrap { position: relative; flex: 1; }
+    textarea.control {
+      display: block; min-height: 236px; height: 100%; resize: vertical;
+      padding: 14px 15px; line-height: 1.65; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+    }
+    textarea.control::placeholder { color: #9aa6b5; }
+    .input-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; color: var(--muted-2); font-size: 11px; }
+    .input-meta strong { color: #54657a; font-weight: 750; }
+    .input-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+    .btn {
+      min-height: 39px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 13px; border: 1px solid transparent; border-radius: 9px;
+      font-size: 12px; font-weight: 800; letter-spacing: .005em; transition: .15s ease;
+    }
+    .btn svg { width: 15px; height: 15px; flex: 0 0 15px; }
+    .btn-primary { color: #fff; background: var(--blue); box-shadow: 0 3px 8px rgba(36,99,235,.18); }
+    .btn-primary:hover { background: var(--blue-dark); transform: translateY(-1px); }
+    .btn-secondary { color: #33445a; background: #fff; border-color: #ccd6e2; }
+    .btn-secondary:hover { background: #f6f8fb; border-color: #aebdce; }
+    .btn-quiet { color: #526276; background: #f2f5f8; border-color: #e6ebf0; }
+    .btn-quiet:hover { color: #26364b; background: #e9eef4; }
+    .btn-danger { color: var(--red); background: #fff; border-color: #f0cbd0; }
+    .btn-danger:hover { background: var(--red-soft); }
+    .btn:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .pallet-panel { display: flex; flex-direction: column; }
+    .pallet-hero {
+      margin: 1px 0 13px; padding: 15px; border: 1px solid #d8e4fb; border-radius: 12px;
+      background: linear-gradient(145deg, #f5f8ff 0%, #edf3ff 100%);
+    }
+    .pallet-hero .field-label { color: #3f5680; }
+    .pallet-input-row { display: flex; align-items: stretch; gap: 8px; }
+    .pallet-input {
+      min-width: 0; min-height: 52px; padding: 11px 13px;
+      border: 1px solid #adc2ea; border-radius: 9px; color: #142e5b; background: #fff;
+      font-size: 20px; font-weight: 850; letter-spacing: .035em;
+    }
+    .pallet-input::placeholder { color: #a6b5cb; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+    .pallet-input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(36,99,235,.12); }
+    .icon-btn {
+      min-width: 48px; display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 11px; border: 1px solid #c8d6ec; border-radius: 9px; color: #31568e; background: #fff;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .icon-btn:hover { background: #f8faff; border-color: #98b1dc; }
+    .icon-btn svg { width: 16px; height: 16px; }
+    .pallet-hint { margin: 7px 0 0; color: #7183a0; font-size: 10px; }
+    .pallet-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin: 0 1px 15px; }
+    .checkline { display: inline-flex; align-items: center; gap: 7px; color: #526276; font-size: 11px; font-weight: 650; cursor: pointer; }
+    .checkline input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+    .lock-btn { min-height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #d5dee8; border-radius: 7px; color: #526276; background: #fff; font-size: 10px; font-weight: 800; }
+    .lock-btn svg { width: 12px; height: 12px; }
+    .lock-btn.is-locked { color: #31568e; border-color: #c6d6f1; background: #f0f5ff; }
+    .assignment-summary { margin-top: auto; padding: 13px 14px; border: 1px solid var(--line-2); border-radius: 11px; background: #f8fafc; }
+    .assignment-summary p { margin: 0; color: #64748a; font-size: 11px; line-height: 1.55; }
+    .assignment-summary strong { color: #34455b; }
+    .assignment-summary .summary-tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; color: #526276; font-size: 10px; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
+    .assignment-summary .summary-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #8b9bb0; }
+
+    .notice {
+      display: none; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 3px 12px rgba(18,35,56,.035);
+    }
+    .notice.show { display: flex; }
+    .notice.success { border-color: #c6e7d1; background: var(--green-soft); }
+    .notice.warning { border-color: #f0dfb8; background: var(--amber-soft); }
+    .notice.error { border-color: #f1cbd0; background: var(--red-soft); }
+    .notice-icon { width: 19px; height: 19px; flex: 0 0 19px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #8190a3; font-size: 11px; font-weight: 900; }
+    .notice.success .notice-icon { background: var(--green); }
+    .notice.warning .notice-icon { background: var(--amber); }
+    .notice.error .notice-icon { background: var(--red); }
+    .notice strong { display: block; margin: 0 0 2px; font-size: 12px; }
+    .notice p { margin: 0; color: #536176; font-size: 11px; }
+
+    .manifest-panel { margin-top: 17px; overflow: hidden; }
+    .manifest-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 19px 14px; border-bottom: 1px solid var(--line-2); }
+    .manifest-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .manifest-title h3 { margin: 0; font-size: 14px; letter-spacing: -.015em; }
+    .record-count { padding: 3px 7px; border-radius: 6px; color: #56667b; background: #edf1f5; font-size: 10px; font-weight: 800; }
+    .manifest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .manifest-controls { display: flex; align-items: center; gap: 9px; padding: 12px 19px; border-bottom: 1px solid var(--line-2); background: #fbfcfd; }
+    .search-wrap { position: relative; flex: 1; min-width: 180px; max-width: 390px; }
+    .search-wrap svg { position: absolute; left: 10px; top: 50%; width: 15px; height: 15px; color: #8996a7; transform: translateY(-50%); pointer-events: none; }
+    .search-input { min-height: 34px; padding: 7px 10px 7px 32px; border: 1px solid #d8e0e8; border-radius: 8px; background: #fff; width: 100%; font-size: 11px; }
+    .filter-select { min-height: 34px; width: 145px; padding: 6px 28px 6px 9px; border: 1px solid #d8e0e8; border-radius: 8px; color: #536176; background: #fff; font-size: 11px; }
+    .table-wrap { width: 100%; overflow: auto; }
+    table { width: 100%; min-width: 920px; border-collapse: collapse; text-align: left; }
+    thead th {
+      padding: 10px 13px; color: #77869a; background: #f7f9fb;
+      border-bottom: 1px solid var(--line); font-size: 9px; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap;
+    }
+    tbody td { padding: 11px 13px; border-bottom: 1px solid #edf1f5; color: #43536a; font-size: 11px; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fafcff; }
+    .id-cell { color: #24374f; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 800; }
+    .pallet-cell { color: #31568e; font-weight: 800; }
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 6px; font-size: 9px; font-weight: 850; letter-spacing: .04em; text-transform: uppercase; }
+    .status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .status-assigned { color: var(--green); background: var(--green-soft); }
+    .status-duplicate { color: var(--amber); background: var(--amber-soft); }
+    .status-invalid { color: var(--red); background: var(--red-soft); }
+    .message-cell { max-width: 250px; overflow: hidden; text-overflow: ellipsis; color: #7a8798; }
+    .empty-state { display: none; padding: 40px 18px; text-align: center; }
+    .empty-state.show { display: block; }
+    .empty-state .empty-icon { width: 38px; height: 38px; display: grid; place-items: center; margin: 0 auto 10px; border: 1px solid #e0e7ee; border-radius: 12px; color: #8492a5; background: #f7f9fb; }
+    .empty-state h4 { margin: 0 0 4px; color: #3c4d63; font-size: 12px; }
+    .empty-state p { margin: 0; color: #8793a3; font-size: 11px; }
+    .table-foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 19px; border-top: 1px solid var(--line-2); color: #8491a2; background: #fbfcfd; font-size: 10px; }
+
+    .footer-note {
+      display: flex; align-items: flex-start; gap: 9px; margin-top: 15px; padding: 11px 13px;
+      border: 1px solid #e5d9bb; border-radius: 9px; color: #6d5b36; background: #fffaf0;
+      font-size: 10px; line-height: 1.55;
+    }
+    .footer-note svg { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 1px; }
+    .save-state { display: inline-flex; align-items: center; gap: 6px; color: #7f8da0; }
+    .save-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #26a269; }
+    .toast {
+      position: fixed; z-index: 20; right: 22px; bottom: 22px; max-width: min(390px, calc(100vw - 36px));
+      padding: 11px 14px; border: 1px solid #273d58; border-radius: 10px; color: #fff; background: #172941;
+      box-shadow: 0 12px 32px rgba(13,27,44,.22); font-size: 12px; font-weight: 650;
+      opacity: 0; transform: translateY(9px); pointer-events: none; transition: opacity .18s, transform .18s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 920px) {
+      .work-grid { grid-template-columns: minmax(0, 1fr) minmax(290px, .82fr); }
+      .context-grid { grid-template-columns: 1fr 1fr; }
+      .context-grid .field:last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .topbar-inner, .page { width: min(100% - 28px, 560px); }
+      .topbar-inner { min-height: 76px; }
+      .header-clock { display: none; }
+      .mode-pill { font-size: 9px; padding: 6px 8px; }
+      .page { margin-top: 19px; }
+      .intro-row { align-items: flex-start; }
+      .step-note { display: none; }
+      .context-grid, .work-grid { grid-template-columns: 1fr; }
+      .context-grid .field:last-child { grid-column: auto; }
+      .input-panel, .pallet-panel { padding: 15px; }
+      textarea.control { min-height: 190px; }
+      .manifest-head { align-items: flex-start; flex-direction: column; padding: 15px; }
+      .manifest-actions { width: 100%; }
+      .manifest-actions .btn { flex: 1; }
+      .manifest-controls { padding: 10px 15px; }
+      .search-wrap { min-width: 0; }
+      .filter-select { width: 125px; }
+      .table-foot { padding: 10px 15px; }
+    }
+    @media (max-width: 420px) {
+      .topbar-inner, .page { width: calc(100% - 22px); }
+      .brand-mark { width: 38px; height: 38px; flex-basis: 38px; }
+      .eyebrow { font-size: 8px; }
+      h1 { font-size: 21px; }
+      .mode-pill { gap: 5px; font-size: 8px; }
+      .input-actions .btn { flex: 1 1 100%; }
+      .pallet-input { font-size: 17px; }
+      .manifest-controls { flex-wrap: wrap; }
+      .search-wrap { flex-basis: 100%; max-width: none; }
+      .filter-select { flex: 1; width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.8 7.7 12 12l8.2-4.3M12 12v8.5M8 5.1l8.5 4.6"/><path d="M7.1 10.2v3.1l2.4 1.3"/></svg>
+        </div>
+        <div>
+          <p class="eyebrow">Warehouse operations · Sortation console</p>
+          <h1>Digital Sortation</h1>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="mode-pill"><span class="mode-dot"></span> LOCAL WORKSPACE</div>
+        <div class="header-clock"><strong id="clockTime">--:--</strong><span id="clockDate">Loading date…</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="intro-row">
+      <div>
+        <h2>Bulk pallet assignment</h2>
+        <p>Assign a station’s packed orders or containers to one destination pallet in a single action.</p>
+      </div>
+      <div class="step-note">Context&nbsp; → &nbsp;Paste IDs&nbsp; → &nbsp;Assign&nbsp; → &nbsp;Manifest</div>
+    </div>
+
+    <section class="panel context-panel" aria-labelledby="contextTitle">
+      <div class="section-heading">
+        <span class="step-number">01</span>
+        <h3 id="contextTitle">Batch context</h3>
+        <span class="sub">Reference information for this batch</span>
+      </div>
+      <div class="context-grid">
+        <div class="field">
+          <label for="stationSelect">Pack station <span class="optional">10 stations</span></label>
+          <select class="control" id="stationSelect">
+            <option value="Station 1">Station 1</option><option value="Station 2">Station 2</option>
+            <option value="Station 3">Station 3</option><option value="Station 4">Station 4</option>
+            <option value="Station 5">Station 5</option><option value="Station 6">Station 6</option>
+            <option value="Station 7">Station 7</option><option value="Station 8">Station 8</option>
+            <option value="Station 9">Station 9</option><option value="Station 10">Station 10</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="carrierSelect">Carrier <span class="optional">Required</span></label>
+          <select class="control" id="carrierSelect" required>
+            <option value="">Select carrier…</option>
+            <option value="Royal Mail">Royal Mail</option>
+            <option value="Royal Mail Express">Royal Mail Express</option>
+            <option value="DPD">DPD</option>
+            <option value="Asendia">Asendia</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="batchReference">Batch reference <span class="optional">Optional</span></label>
+          <input class="control" id="batchReference" type="text" maxlength="60" placeholder="e.g. JDA wave / cage reference" autocomplete="off">
+        </div>
+      </div>
+    </section>
+
+    <div class="work-grid">
+      <section class="panel input-panel" aria-labelledby="inputTitle">
+        <div class="section-heading">
+          <span class="step-number">02</span>
+          <h3 id="inputTitle">Bulk Order / Container IDs</h3>
+          <span class="sub">Paste from JDA WMS</span>
+        </div>
+        <div class="textarea-wrap">
+          <label class="sr-only" for="bulkIds">Paste order or container IDs</label>
+          <textarea class="control" id="bulkIds" spellcheck="false" autocomplete="off" placeholder="Paste IDs here…&#10;&#10;ORD-100045&#10;ORD-100046&#10;CON-008721&#10;&#10;Accepts new lines, commas, spaces or tabs."></textarea>
+        </div>
+        <div class="input-meta">
+          <span><strong id="inputCount">0</strong> ID tokens detected</span>
+          <span>Tip: press <strong>Ctrl + Enter</strong> to assign</span>
+        </div>
+        <div class="input-actions">
+          <button class="btn btn-secondary" id="sampleBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16M4 10.5h16M4 15.5h10"/><path d="M17 15.5 20 18.5l-3 3"/></svg>
+            Load sample data
+          </button>
+          <button class="btn btn-quiet" id="clearInputBtn" type="button">Clear input</button>
+        </div>
+      </section>
+
+      <section class="panel pallet-panel" aria-labelledby="palletTitle">
+        <div class="section-heading">
+          <span class="step-number">03</span>
+          <h3 id="palletTitle">Target Pallet ID</h3>
+          <span class="sub">Destination</span>
+        </div>
+        <div class="pallet-hero">
+          <label class="field-label" for="palletId">Assign all valid IDs to</label>
+          <div class="pallet-input-row">
+            <input class="control pallet-input" id="palletId" type="text" maxlength="40" placeholder="Enter Pallet ID" autocomplete="off" spellcheck="false">
+            <button class="icon-btn" id="generatePalletBtn" type="button" title="Generate a sample pallet ID" aria-label="Generate a sample pallet ID">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6.5L20 12M4 12l2 5.5A7 7 0 0 0 18.4 15"/></svg>
+            </button>
+          </div>
+          <p class="pallet-hint">Example format: <strong>PAL-2026-00125</strong> · Use your site’s approved pallet ID format.</p>
+        </div>
+        <div class="pallet-options">
+          <label class="checkline" for="keepPallet"><input id="keepPallet" type="checkbox"> Keep Pallet ID for next batch</label>
+          <button class="lock-btn" id="lockPalletBtn" type="button" aria-pressed="false">
+            <svg id="lockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <span id="lockText">Lock Pallet ID</span>
+          </button>
+        </div>
+        <div class="assignment-summary">
+          <span class="summary-tag">Assignment rule</span>
+          <p>Every <strong>valid, unique ID</strong> in this batch will be recorded against the target Pallet ID, Pack Station and Carrier shown above. Duplicates and invalid IDs are kept in the manifest for review, but are not assigned.</p>
+        </div>
+        <button class="btn btn-primary" id="processBtn" type="button" style="width:100%; min-height:45px; margin-top:14px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+          Assign IDs to Pallet
+        </button>
+      </section>
+    </div>
+
+    <div class="notice" id="notice" role="status" aria-live="polite">
+      <span class="notice-icon" id="noticeIcon">i</span>
+      <div><strong id="noticeTitle">Batch processed</strong><p id="noticeText"></p></div>
+    </div>
+
+    <section class="panel manifest-panel" aria-labelledby="manifestTitle">
+      <div class="manifest-head">
+        <div class="manifest-title">
+          <div class="step-number" aria-hidden="true">04</div>
+          <h3 id="manifestTitle">Sortation manifest</h3>
+          <span class="record-count" id="recordCount">0 records</span>
+        </div>
+        <div class="manifest-actions">
+          <button class="btn btn-secondary" id="copyBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            Copy manifest
+          </button>
+          <button class="btn btn-primary" id="exportBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+            Export CSV
+          </button>
+          <button class="btn btn-quiet" id="nextBatchBtn" type="button">Clear for next batch</button>
+        </div>
+      </div>
+      <div class="manifest-controls">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <label class="sr-only" for="searchManifest">Search manifest</label>
+          <input class="search-input" id="searchManifest" type="search" placeholder="Search ID, pallet, station or carrier…">
+        </div>
+        <label class="sr-only" for="statusFilter">Filter manifest by status</label>
+        <select class="filter-select" id="statusFilter">
+          <option value="all">All statuses</option>
+          <option value="assigned">Assigned</option>
+          <option value="duplicate">Duplicates</option>
+          <option value="invalid">Invalid</option>
+        </select>
+        <button class="btn btn-danger" id="clearManifestBtn" type="button" style="min-height:34px; padding:6px 10px; font-size:10px;">Clear manifest</button>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Digital sortation manifest">
+          <thead>
+            <tr>
+              <th style="width:18%">Order / Container ID</th>
+              <th style="width:17%">Target Pallet</th>
+              <th style="width:12%">Pack Station</th>
+              <th style="width:15%">Carrier</th>
+              <th style="width:12%">Status</th>
+              <th style="width:17%">Result / Validation</th>
+              <th style="width:9%">Processed</th>
+            </tr>
+          </thead>
+          <tbody id="manifestBody"></tbody>
+        </table>
+        <div class="empty-state show" id="emptyState">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4.2 7.7 12 12l7.8-4.3M12 12v9"/></svg>
+          </div>
+          <h4>No sortation records yet</h4>
+          <p>Paste a list of IDs, choose a target pallet and select Assign IDs to Pallet.</p>
+        </div>
+      </div>
+      <div class="table-foot">
+        <span id="visibleCount">Showing 0 records</span>
+        <span class="save-state" id="saveState">Saved in this browser</span>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3.5 7v5.5c0 4.4 3.6 7.4 8.5 8.5 4.9-1.1 8.5-4.1 8.5-8.5V7z"/><path d="M12 8v5m0 3h.01"/></svg>
+      <span><strong>Important:</strong> This is a browser-based digital assignment log. It does not write allocations back to JDA WMS, confirm a physical pallet move, or synchronise records between devices. Export the manifest and follow your site’s WMS and pallet-control procedure before moving goods. Records are stored only in this browser on this device.</span>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'digital-sortation-manifest-v1';
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        station: $('stationSelect'), carrier: $('carrierSelect'), batchReference: $('batchReference'),
+        bulkIds: $('bulkIds'), inputCount: $('inputCount'), palletId: $('palletId'), keepPallet: $('keepPallet'),
+        lockPalletBtn: $('lockPalletBtn'), lockText: $('lockText'), lockIcon: $('lockIcon'),
+        processBtn: $('processBtn'), sampleBtn: $('sampleBtn'), clearInputBtn: $('clearInputBtn'),
+        generatePalletBtn: $('generatePalletBtn'), notice: $('notice'), noticeIcon: $('noticeIcon'),
+        noticeTitle: $('noticeTitle'), noticeText: $('noticeText'), manifestBody: $('manifestBody'),
+        recordCount: $('recordCount'), visibleCount: $('visibleCount'), emptyState: $('emptyState'),
+        search: $('searchManifest'), filter: $('statusFilter'), copyBtn: $('copyBtn'),
+        exportBtn: $('exportBtn'), nextBatchBtn: $('nextBatchBtn'), clearManifestBtn: $('clearManifestBtn'),
+        saveState: $('saveState'), toast: $('toast'), clockTime: $('clockTime'), clockDate: $('clockDate')
+      };
+
+      const state = { records: [], locked: false, lastBatchSummary: null, toastTimer: null };
+
+      function safeLoad() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved || saved.version !== 1) return;
+          if (Array.isArray(saved.records)) {
+            state.records = saved.records.filter((r) => r && typeof r.id === 'string' && ['assigned', 'duplicate', 'invalid'].includes(r.status));
+          }
+          if (typeof saved.station === 'string' && [...els.station.options].some(o => o.value === saved.station)) els.station.value = saved.station;
+          if (typeof saved.carrier === 'string' && [...els.carrier.options].some(o => o.value === saved.carrier)) els.carrier.value = saved.carrier;
+          if (typeof saved.keepPallet === 'boolean') els.keepPallet.checked = saved.keepPallet;
+          if (typeof saved.palletId === 'string') els.palletId.value = saved.palletId;
+          if (typeof saved.locked === 'boolean') state.locked = saved.locked;
+        } catch (error) {
+          console.warn('Could not read the saved sortation manifest.', error);
+        }
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            version: 1, records: state.records, station: els.station.value,
+            carrier: els.carrier.value, keepPallet: els.keepPallet.checked,
+            palletId: els.palletId.value, locked: state.locked
+          }));
+          els.saveState.textContent = 'Saved in this browser';
+        } catch (error) {
+          els.saveState.textContent = 'Browser storage unavailable';
+          console.warn('Could not save the sortation manifest.', error);
+        }
+        updateManifestControls();
+      }
+
+      function updateClock() {
+        const now = new Date();
+        els.clockTime.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+        els.clockDate.textContent = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).format(now);
+      }
+
+      function tokensFromInput(value) {
+        return value.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+      }
+
+      function updateInputCount() {
+        const count = tokensFromInput(els.bulkIds.value).length;
+        els.inputCount.textContent = String(count);
+      }
+
+      // Conservative generic ID validation: accepts common alphanumeric warehouse IDs
+      // with dot, underscore, slash and hyphen separators; site-specific rules may vary.
+      function validIdentifier(value) {
+        return value.length >= 1 && value.length <= 80 && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value);
+      }
+
+      function validPallet(value) {
+        return value.length >= 2 && value.length <= 40 && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value);
+      }
+
+      function showNotice(type, title, message) {
+        els.notice.className = 'notice show ' + type;
+        els.noticeIcon.textContent = type === 'success' ? '✓' : type === 'warning' ? '!' : '×';
+        els.noticeTitle.textContent = title;
+        els.noticeText.textContent = message;
+      }
+
+      function hideNotice() {
+        els.notice.className = 'notice';
+      }
+
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.add('show');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+      }
+
+      function setLocked(locked) {
+        state.locked = locked;
+        els.palletId.disabled = locked;
+        els.lockPalletBtn.classList.toggle('is-locked', locked);
+        els.lockPalletBtn.setAttribute('aria-pressed', String(locked));
+        els.lockText.textContent = locked ? 'Pallet ID locked' : 'Lock Pallet ID';
+        els.lockIcon.innerHTML = locked
+          ? '<rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
+          : '<rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/>';
+        persist();
+      }
+
+      function createRecord(data) {
+        return {
+          id: data.id,
+          palletId: data.palletId || '',
+          station: data.station || '',
+          carrier: data.carrier || '',
+          batchReference: data.batchReference || '',
+          status: data.status,
+          message: data.message || '',
+          timestamp: data.timestamp || new Date().toISOString(),
+          batchId: data.batchId || ''
+        };
+      }
+
+      function processBatch() {
+        const ids = tokensFromInput(els.bulkIds.value);
+        const pallet = els.palletId.value.trim();
+        const station = els.station.value;
+        const carrier = els.carrier.value;
+        const batchReference = els.batchReference.value.trim();
+
+        if (!ids.length) {
+          showNotice('warning', 'No IDs entered', 'Paste at least one Order ID or Container ID before assigning.');
+          els.bulkIds.focus();
+          return;
+        }
+        if (!carrier) {
+          showNotice('warning', 'Select a carrier', 'Choose the carrier for this batch before assigning IDs.');
+          els.carrier.focus();
+          return;
+        }
+        if (!pallet) {
+          showNotice('warning', 'Target Pallet ID required', 'Enter a destination Pallet ID or generate a sample ID.');
+          if (!state.locked) els.palletId.focus();
+          return;
+        }
+        if (!validPallet(pallet)) {
+          showNotice('error', 'Pallet ID format not recognised', 'Use 2–40 characters: start with a letter or number, then use only letters, numbers, dots, underscores, slashes or hyphens.');
+          if (!state.locked) els.palletId.focus();
+          return;
+        }
+
+        const batchId = 'B-' + Date.now().toString(36).toUpperCase();
+        const existingAssigned = new Map();
+        for (const row of state.records) {
+          if (row.status === 'assigned') existingAssigned.set(row.id.toUpperCase(), row.palletId);
+        }
+
+        let assigned = 0, duplicates = 0, invalid = 0;
+        const stamp = new Date().toISOString();
+        for (const rawId of ids) {
+          const id = rawId.trim();
+          if (!validIdentifier(id)) {
+            state.records.push(createRecord({ id, palletId: pallet, station, carrier, batchReference, status: 'invalid', message: 'Invalid format: use letters, numbers, . _ / or -', timestamp: stamp, batchId }));
+            invalid++;
+            continue;
+          }
+          const key = id.toUpperCase();
+          if (existingAssigned.has(key)) {
+            const originalPallet = existingAssigned.get(key);
+            state.records.push(createRecord({ id, palletId: pallet, station, carrier, batchReference, status: 'duplicate', message: 'Already assigned to ' + originalPallet, timestamp: stamp, batchId }));
+            duplicates++;
+            continue;
+          }
+          state.records.push(createRecord({ id, palletId: pallet, station, carrier, batchReference, status: 'assigned', message: 'Assigned successfully', timestamp: stamp, batchId }));
+          existingAssigned.set(key, pallet);
+          assigned++;
+        }
+
+        state.lastBatchSummary = { assigned, duplicates, invalid, total: ids.length, batchId };
+        renderManifest();
+        persist();
+
+        const parts = [assigned + ' assigned', duplicates + ' duplicate' + (duplicates === 1 ? '' : 's'), invalid + ' invalid'];
+        const type = assigned > 0 ? (duplicates + invalid > 0 ? 'warning' : 'success') : 'error';
+        showNotice(type, 'Batch processed · ' + assigned + ' assigned', parts.join(' · ') + '. Target: ' + pallet + ' · ' + station + ' · ' + carrier + '.');
+        showToast(assigned + ' ID' + (assigned === 1 ? '' : 's') + ' assigned to ' + pallet);
+        els.search.value = '';
+        els.filter.value = 'all';
+      }
+
+      function formatTime(value) {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '—';
+        return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+      }
+
+      function statusLabel(status) {
+        return status === 'assigned' ? 'Assigned' : status === 'duplicate' ? 'Duplicate' : 'Invalid';
+      }
+
+      function renderManifest() {
+        const query = els.search.value.trim().toLowerCase();
+        const status = els.filter.value;
+        const rows = [...state.records].reverse().filter(row => {
+          const matchesStatus = status === 'all' || row.status === status;
+          const haystack = [row.id, row.palletId, row.station, row.carrier, row.message, row.batchReference].join(' ').toLowerCase();
+          return matchesStatus && (!query || haystack.includes(query));
+        });
+
+        els.manifestBody.replaceChildren();
+        const fragment = document.createDocumentFragment();
+        for (const row of rows) {
+          const tr = document.createElement('tr');
+          const values = [
+            { text: row.id, className: 'id-cell' },
+            { text: row.palletId || '—', className: 'pallet-cell' },
+            { text: row.station || '—' },
+            { text: row.carrier || '—' },
+            { status: row.status },
+            { text: row.message || '—', className: 'message-cell', title: row.message || '' },
+            { text: formatTime(row.timestamp) }
+          ];
+          for (const value of values) {
+            const td = document.createElement('td');
+            if (value.status) {
+              const pill = document.createElement('span');
+              pill.className = 'status-pill status-' + value.status;
+              pill.textContent = statusLabel(value.status);
+              td.appendChild(pill);
+            } else {
+              td.textContent = value.text;
+              if (value.className) td.className = value.className;
+              if (value.title) td.title = value.title;
+            }
+            tr.appendChild(td);
+          }
+          fragment.appendChild(tr);
+        }
+        els.manifestBody.appendChild(fragment);
+
+        const total = state.records.length;
+        const assigned = state.records.filter(r => r.status === 'assigned').length;
+        const duplicates = state.records.filter(r => r.status === 'duplicate').length;
+        const invalid = state.records.filter(r => r.status === 'invalid').length;
+        els.recordCount.textContent = total + ' record' + (total === 1 ? '' : 's');
+        els.visibleCount.textContent = 'Showing ' + rows.length + ' of ' + total + ' · ' + assigned + ' assigned · ' + duplicates + ' duplicates · ' + invalid + ' invalid';
+        els.emptyState.classList.toggle('show', rows.length === 0);
+        if (total > 0 && rows.length === 0) {
+          els.emptyState.querySelector('h4').textContent = 'No matching records';
+          els.emptyState.querySelector('p').textContent = 'Try another search term or status filter.';
+        } else {
+          els.emptyState.querySelector('h4').textContent = 'No sortation records yet';
+          els.emptyState.querySelector('p').textContent = 'Paste a list of IDs, choose a target pallet and select Assign IDs to Pallet.';
+        }
+        updateManifestControls();
+      }
+
+      function updateManifestControls() {
+        const hasRows = state.records.length > 0;
+        els.copyBtn.disabled = !hasRows;
+        els.exportBtn.disabled = !hasRows;
+        els.clearManifestBtn.disabled = !hasRows;
+      }
+
+      function csvEscape(value) {
+        const text = String(value ?? '');
+        return '"' + text.replace(/"/g, '""') + '"';
+      }
+
+      function exportCsv() {
+        if (!state.records.length) return;
+        const headers = ['Order / Container ID', 'Target Pallet ID', 'Pack Station', 'Carrier', 'Status', 'Result / Validation', 'Batch Reference', 'Batch ID', 'Processed At'];
+        const lines = [headers.map(csvEscape).join(',')];
+        for (const row of state.records) {
+          lines.push([
+            row.id, row.palletId, row.station, row.carrier, statusLabel(row.status),
+            row.message, row.batchReference, row.batchId, row.timestamp
+          ].map(csvEscape).join(','));
+        }
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'digital-sortation-manifest-' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSV manifest exported');
+      }
+
+      async function copyManifest() {
+        if (!state.records.length) return;
+        const headers = ['Order / Container ID', 'Target Pallet ID', 'Pack Station', 'Carrier', 'Status', 'Result / Validation', 'Batch Reference', 'Processed At'];
+        const lines = [headers.join('\t')];
+        for (const row of state.records) {
+          lines.push([row.id, row.palletId, row.station, row.carrier, statusLabel(row.status), row.message, row.batchReference, row.timestamp].join('\t'));
+        }
+        const text = lines.join('\n');
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const helper = document.createElement('textarea');
+            helper.value = text;
+            helper.style.position = 'fixed'; helper.style.opacity = '0';
+            document.body.appendChild(helper); helper.select();
+            const copied = document.execCommand('copy'); helper.remove();
+            if (!copied) throw new Error('Clipboard copy was blocked');
+          }
+          showToast('Manifest copied to clipboard');
+        } catch (error) {
+          showNotice('error', 'Could not copy manifest', 'Use Export CSV instead, or allow clipboard access in your browser.');
+        }
+      }
+
+      function clearForNextBatch() {
+        els.bulkIds.value = '';
+        updateInputCount();
+        els.batchReference.value = '';
+        hideNotice();
+        if (!els.keepPallet.checked) {
+          if (state.locked) setLocked(false);
+          els.palletId.value = '';
+        }
+        persist();
+        els.bulkIds.focus();
+        showToast('Ready for the next batch');
+      }
+
+      function clearManifest() {
+        if (!state.records.length) return;
+        const confirmed = window.confirm('Clear the entire sortation manifest stored in this browser? Export the CSV first if you need a copy.');
+        if (!confirmed) return;
+        state.records = [];
+        state.lastBatchSummary = null;
+        renderManifest();
+        persist();
+        hideNotice();
+        showToast('Manifest cleared from this browser');
+      }
+
+      function generatePallet() {
+        if (state.locked) {
+          showToast('Unlock the Pallet ID field first');
+          return;
+        }
+        const now = new Date();
+        const ymd = now.getFullYear().toString() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+        const suffix = Math.random().toString(36).slice(2, 5).toUpperCase();
+        els.palletId.value = 'PAL-' + ymd + '-' + suffix;
+        persist();
+        els.palletId.focus();
+        els.palletId.select();
+      }
+
+      function loadSample() {
+        els.bulkIds.value = [
+          'ORD-100045', 'ORD-100046', 'CON-008721', 'ORD-100047',
+          'ORD-100045', '#BAD-ID'
+        ].join('\n');
+        updateInputCount();
+        els.carrier.value = els.carrier.value || 'Royal Mail';
+        if (!els.palletId.value && !state.locked) generatePallet();
+        hideNotice();
+        els.bulkIds.focus();
+        showToast('Sample loaded: includes one duplicate and one invalid ID');
+        persist();
+      }
+
+      // Events
+      els.bulkIds.addEventListener('input', updateInputCount);
+      els.bulkIds.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          event.preventDefault(); processBatch();
+        }
+      });
+      els.palletId.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') { event.preventDefault(); els.bulkIds.focus(); }
+      });
+      els.processBtn.addEventListener('click', processBatch);
+      els.sampleBtn.addEventListener('click', loadSample);
+      els.generatePalletBtn.addEventListener('click', generatePallet);
+      els.lockPalletBtn.addEventListener('click', () => setLocked(!state.locked));
+      els.clearInputBtn.addEventListener('click', () => { els.bulkIds.value = ''; updateInputCount(); hideNotice(); els.bulkIds.focus(); });
+      els.copyBtn.addEventListener('click', copyManifest);
+      els.exportBtn.addEventListener('click', exportCsv);
+      els.nextBatchBtn.addEventListener('click', clearForNextBatch);
+      els.clearManifestBtn.addEventListener('click', clearManifest);
+      els.search.addEventListener('input', renderManifest);
+      els.filter.addEventListener('change', renderManifest);
+      [els.station, els.carrier, els.keepPallet].forEach(el => el.addEventListener('change', persist));
+      els.palletId.addEventListener('change', persist);
+      els.batchReference.addEventListener('change', persist);
+
+      // Restore the local manifest and preferences on page load.
+      safeLoad();
+      setLocked(state.locked);
+      updateClock();
+      setInterval(updateClock, 30000);
+      updateInputCount();
+      renderManifest();
+      persist();
+    })();
+  </script>
+</body>
+</html>
